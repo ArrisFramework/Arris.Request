@@ -1,8 +1,8 @@
 <?php
 
-namespace Arris\Request;
+declare(strict_types=1);
 
-use InvalidArgumentException;
+namespace Arris\Request;
 
 class Dataset implements DatasetInterface
 {
