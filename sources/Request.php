@@ -181,7 +181,7 @@ class Request implements RequestInterface
 
     public function asString(): string
     {
-        return (string)$this->pipe();
+        return self::castToString($this->pipe(), self::castToString($this->default));
     }
 
     public function asStr(): string
@@ -254,7 +254,7 @@ class Request implements RequestInterface
         if ($value !== '' && filter_var($value, FILTER_VALIDATE_EMAIL)) {
             return $value;
         }
-        return (string)$this->default;
+        return self::castToString($this->default);
     }
 
     /**
@@ -267,7 +267,7 @@ class Request implements RequestInterface
         if ($value !== '' && filter_var($value, FILTER_VALIDATE_URL)) {
             return $value;
         }
-        return (string)$this->default;
+        return self::castToString($this->default);
     }
 
     /**
@@ -293,7 +293,7 @@ class Request implements RequestInterface
      */
     public function asText(): string
     {
-        $value = (string)$this->pipe();
+        $value = $this->asString();
 
         if (!$this->allowHtml) {
             $value = strip_tags($value);
@@ -304,13 +304,13 @@ class Request implements RequestInterface
             do {
                 $oldValue = $value;
 
-                $value = preg_replace('/<br\s*\/?>/i', '', $value);
-                $value = preg_replace('/<(div|p)[^>]*>\s*(?:<br\s*\/?>\s*)*\s*<\/\1>/i', '', $value);
-                $value = preg_replace('/<p[^>]*>\s*(?:&nbsp;\s*)+\s*<\/p>/i', '', $value);
-                $value = preg_replace('/<p[^>]*>[\s\x{00A0}]*<\/p>/iu', '', $value);
+                $value = self::replaceSafely('/<br\s*\/?>/i', '', $value);
+                $value = self::replaceSafely('/<(div|p)[^>]*>\s*(?:<br\s*\/?>\s*)*\s*<\/\1>/i', '', $value);
+                $value = self::replaceSafely('/<p[^>]*>\s*(?:&nbsp;\s*)+\s*<\/p>/i', '', $value);
+                $value = self::replaceSafely('/<p[^>]*>[\s\x{00A0}]*<\/p>/iu', '', $value);
             } while ($oldValue !== $value);
 
-            $value = preg_replace('/\s+/', ' ', $value);
+            $value = self::replaceSafely('/\s+/', ' ', $value);
             $value = trim($value);
 
             if ($value === '') {
@@ -322,6 +322,37 @@ class Request implements RequestInterface
     }
 
     // ── internals ──────────────────────────────────────────────────
+
+    /**
+     * Safe cast to string. Arrays, resources and objects without __toString()
+     * fall back to the given string instead of raising "Array to string conversion".
+     */
+    private static function castToString(mixed $value, string $fallback = ''): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (is_scalar($value) || $value === null) {
+            return (string)$value;
+        }
+
+        if ($value instanceof \Stringable) {
+            return (string)$value;
+        }
+
+        return $fallback;
+    }
+
+    /**
+     * preg_replace() that keeps the subject when the replacement fails.
+     * A pattern with the /u modifier returns null on invalid UTF-8 input;
+     * returning the subject as-is avoids passing null to further calls.
+     */
+    private static function replaceSafely(string $pattern, string $replacement, string $subject): string
+    {
+        return preg_replace($pattern, $replacement, $subject) ?? $subject;
+    }
 
     /**
      * Apply steps pipeline: raw → trim → maxLength → allowEmpty → callbacks → result.

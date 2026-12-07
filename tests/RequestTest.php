@@ -179,6 +179,42 @@ class RequestTest extends TestCase
         $this->assertSame('ALI', $result);
     }
 
+    // ── non-string values (no conversion warnings) ─────────────────
+
+    #[Test]
+    public function asStringWithArrayValueFallsBackToDefault(): void
+    {
+        $this->assertSame('n/a', Request::from('tags', $this->data)->default('n/a')->asString());
+    }
+
+    #[Test]
+    public function asStringWithNonStringableObjectFallsBackToDefault(): void
+    {
+        $this->assertSame('n/a', Request::from('obj', ['obj' => new \stdClass()])->default('n/a')->asString());
+    }
+
+    #[Test]
+    public function nonStringValuesDoNotEmitConversionWarnings(): void
+    {
+        $warnings = [];
+        set_error_handler(static function (int $no, string $str) use (&$warnings): bool {
+            $warnings[] = $str;
+            return true;
+        }, E_WARNING | E_NOTICE | E_DEPRECATED);
+
+        try {
+            Request::from('tags', $this->data)->asString();
+            Request::from('tags', $this->data)->asEmail();
+            Request::from('tags', $this->data)->asUrl();
+            Request::from('tags', $this->data)->asText();
+            Request::from('missing', $this->data)->default([])->asString();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+    }
+
     // ── asInt ─────────────────────────────────────────────────────
 
     #[Test]
@@ -356,6 +392,19 @@ class RequestTest extends TestCase
     public function asTextCollapsesWhitespace(): void
     {
         $this->assertSame('a b c', Request::from('whitespace', $this->data)->asText());
+    }
+
+    #[Test]
+    public function asTextWithAllowHtmlAndInvalidUtf8DoesNotThrow(): void
+    {
+        $invalid = '<p>' . "\xB1\x31" . '</p>';
+        $this->assertSame($invalid, Request::from('bad', ['bad' => $invalid])->allowHtml()->asText());
+    }
+
+    #[Test]
+    public function asTextWithInvalidUtf8ReturnsSanitizedString(): void
+    {
+        $this->assertSame('', Request::from('bad', ['bad' => "\xB1\x31"])->asText());
     }
 
     // ── raw ───────────────────────────────────────────────────────

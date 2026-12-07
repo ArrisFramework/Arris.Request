@@ -101,7 +101,7 @@ $rest = Request::from('name')->substr(2)->asString();  // до конца стр
 | Метод                    | Тип      | Поведение                                                                                                              |
 |--------------------------|----------|------------------------------------------------------------------------------------------------------------------------|
 | `raw()`                  | `mixed`  | сырое значение без преобразований; для `import()` — весь источник                                                      |
-| `asString()` / `asStr()` | `string` | строковое приведение                                                                                                   |
+| `asString()` / `asStr()` | `string` | строковое приведение; array/объект без `__toString()` → default (без warning'ов)                                                        |
 | `asInt()`                | `int`    | `FILTER_VALIDATE_INT`, иначе дефолт                                                                                    |
 | `asFloat()`              | `float`  | `FILTER_VALIDATE_FLOAT`, иначе дефолт                                                                                  |
 | `asBool()`               | `bool`   | `true/1/on/yes` → true; `false/0/off/no/''` → false                                                                    |
@@ -109,7 +109,7 @@ $rest = Request::from('name')->substr(2)->asString();  // до конца стр
 | `asArray()`              | `array`  | как есть, иначе `(array)$default`; пустой `[]` → default (если не `allowEmptyArray()`); для `import()` — весь источник |
 | `asEmail()`              | `string` | валидация `FILTER_VALIDATE_EMAIL`, иначе default                                                                       |
 | `asUrl()`                | `string` | валидация `FILTER_VALIDATE_URL`, иначе default                                                                         |
-| `asText()`               | `string` | очистка текста: `strip_tags` + `htmlspecialchars`, удаление пустых `<div>/<p>`, схлопывание пробелов                   |
+| `asText()`               | `string` | очистка текста: `strip_tags` + `htmlspecialchars`, удаление пустых `<div>/<p>`, схлопывание пробелов; битый UTF-8 не роняет |
 | `asJson()`               | `string` | JSON результата (`Dataset::jsonize`): весь источник для `import()`                                                     |
 
 Примеры:
